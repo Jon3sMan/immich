@@ -131,6 +131,7 @@
   const relativeBottomOffset = $derived(toScrollY(timelineBottomOffset / timelineFullHeight));
 
   type Segment = {
+    id: string;
     count: number;
     height: number;
     dateFormatted: string;
@@ -152,10 +153,12 @@
     // Process months in reverse order to pick labels, then reverse for display
     const reversed = [...months].reverse();
 
+    let idx = 0;
     for (const scrubMonth of reversed) {
       const scrollBarPercentage = scrubMonth.height / timelineFullHeight;
 
       const segment = {
+        id: `${scrubMonth.year}-${scrubMonth.month}-${idx++}`,
         top,
         count: scrubMonth.assetCount,
         height: toScrollY(scrollBarPercentage),
@@ -578,7 +581,7 @@
     data-label={segments.at(0)?.dateFormatted}
   ></div>
   <!-- Time Segment -->
-  {#each segments as segment (segment.year + '-' + segment.month)}
+  {#each segments as segment (segment.id)}
     <div
       class="relative"
       data-id="time-segment"

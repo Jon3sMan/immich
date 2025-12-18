@@ -305,13 +305,12 @@ export class TimelineManager extends VirtualScrollManager {
   }
 
   #createScrubberMonths() {
-    this.scrubberMonths = this.months.map((month) => ({
-      assetCount: month.assetsCount,
-      year: month.yearMonth.year,
-      month: month.yearMonth.month,
-      title: month.monthGroupTitle,
-      height: month.height,
-    }));
+    // Build scrubber segments based on selected interval for current album (or default MONTH)
+    const { ScrollbarBucketer } = require('./scrollbar-bucketer.svelte');
+    const { getAlbumScrollbarInterval } = require('./scrollbar-interval.store');
+    const mode = getAlbumScrollbarInterval(this.#options.timelineAlbumId);
+    const bucketer = new ScrollbarBucketer();
+    this.scrubberMonths = bucketer.build(this, mode);
     this.scrubberTimelineHeight = this.totalViewerHeight;
   }
 
@@ -335,7 +334,19 @@ export class TimelineManager extends VirtualScrollManager {
     if (executionStatus === 'LOADED') {
       updateGeometry(this, monthGroup, { invalidateHeight: false });
       this.updateIntersections();
+      // If using a non-month interval, refresh scrubber when data is loaded
+      const { getAlbumScrollbarInterval } = require('./scrollbar-interval.store');
+      const mode = getAlbumScrollbarInterval(this.#options.timelineAlbumId);
+      if (mode !== 'MONTH') {
+        this.#createScrubberMonths();
+      }
     }
+  }
+
+  public setAlbumScrollbarInterval(albumId: string, mode: 'AUTO' | 'MONTH' | 'DAY' | 'HOUR') {
+    const { setAlbumScrollbarInterval } = require('./scrollbar-interval.store');
+    setAlbumScrollbarInterval(albumId, mode);
+    this.#createScrubberMonths();
   }
 
   upsertAssets(assets: TimelineAsset[]) {

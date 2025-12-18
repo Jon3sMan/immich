@@ -396,7 +396,7 @@
   };
 
   const handleOptions = async () => {
-    const result = await modalManager.show(AlbumOptionsModal, { album, order: albumOrder, user: $user });
+    const result = await modalManager.show(AlbumOptionsModal, { album, order: albumOrder, user: $user, timelineManager });
 
     if (!result) {
       return;

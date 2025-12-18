@@ -20,16 +20,20 @@
   import { t } from 'svelte-i18n';
   import SettingDropdown from '../components/shared-components/settings/setting-dropdown.svelte';
 
+  import type { TimelineManager } from '$lib/managers/timeline-manager/timeline-manager.svelte';
+  import { getAlbumScrollbarInterval, setAlbumScrollbarInterval } from '$lib/managers/timeline-manager/scrollbar-interval.store';
+
   interface Props {
     album: AlbumResponseDto;
     order: AssetOrder | undefined;
     user: UserResponseDto;
+    timelineManager?: TimelineManager;
     onClose: (
       result?: { action: 'changeOrder'; order: AssetOrder } | { action: 'shareUser' } | { action: 'refreshAlbum' },
     ) => void;
   }
 
-  let { album, order, user, onClose }: Props = $props();
+  let { album, order, user, timelineManager, onClose }: Props = $props();
 
   const options: Record<AssetOrder, RenderedOption> = {
     [AssetOrder.Asc]: { icon: mdiArrowUpThin, title: $t('oldest_first') },
@@ -37,6 +41,16 @@
   };
 
   let selectedOption = $derived(order ? options[order] : options[AssetOrder.Desc]);
+
+  // Scroll Bar Interval options
+  type IntervalOptionKey = 'AUTO' | 'MONTH' | 'DAY' | 'HOUR';
+  const intervalOptions: Record<IntervalOptionKey, RenderedOption> = {
+    AUTO: { title: $t('auto') },
+    MONTH: { title: 'MMM.YYYY' },
+    DAY: { title: 'DD.MMM' },
+    HOUR: { title: 'HH:00' },
+  };
+  let selectedInterval = $state<RenderedOption>(intervalOptions[getAlbumScrollbarInterval(album.id)]);
 
   const handleToggleOrder = async (returnedOption: RenderedOption): Promise<void> => {
     if (selectedOption === returnedOption) {
@@ -56,6 +70,16 @@
     } catch (error) {
       handleError(error, $t('errors.unable_to_save_album'));
     }
+  };
+
+  const handleToggleInterval = (returnedOption: RenderedOption) => {
+    if (selectedInterval === returnedOption) return;
+    const found = (Object.keys(intervalOptions) as IntervalOptionKey[]).find((k) => intervalOptions[k] === returnedOption);
+    const mode = found ?? 'AUTO';
+    setAlbumScrollbarInterval(album.id, mode);
+    selectedInterval = intervalOptions[mode];
+    // Live refresh if manager is available
+    timelineManager?.setAlbumScrollbarInterval(album.id, mode);
   };
 
   const handleToggleActivity = async () => {
@@ -121,6 +145,12 @@
               onToggle={handleToggleOrder}
             />
           {/if}
+          <SettingDropdown
+            title={$t('scroll_bar_interval')}
+            options={Object.values(intervalOptions)}
+            selectedOption={selectedInterval}
+            onToggle={handleToggleInterval}
+          />
           <SettingSwitch
             title={$t('comments_and_likes')}
             subtitle={$t('let_others_respond')}
